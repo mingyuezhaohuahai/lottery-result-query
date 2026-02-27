@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎉 抽奖结果查询</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* 背景粒子动画 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+        radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+        radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.6), transparent),
+        radial-gradient(2px 2px at 160px 30px, #ddd, transparent);
+      background-size: 200px 100px;
+      animation: twinkle 5s ease-in-out infinite alternate;
+      z-index: 0;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 48px 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #f7971e, #ffd200);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 36px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .input-group input {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .input-group input::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .input-group input:focus {
+      border-color: #ffd200;
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 0 3px rgba(255, 210, 0, 0.15);
+    }
+
+    .btn {
+      padding: 14px 28px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 210, 0, 0.35);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 结果区域 */
+    .result {
+      animation: fadeInUp 0.5s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-win {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(255, 165, 0, 0.1));
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+
+    .result-win .icon {
+      font-size: 56px;
+      margin-bottom: 12px;
+    }
+
+    .result-win .congrats {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffd700;
+      margin-bottom: 16px;
+    }
+
+    .result-win .prize-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-win .prize-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+    }
+
+    .result-win .prize-label {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .result-win .prize-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .result-lose {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+
+    .result-lose .icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .result-lose .msg {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .retry-tip {
+      margin-top: 20px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* 多条中奖记录 */
+    .multi-results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .result-count {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 4px;
+    }
+
+    /* Loading */
+    .loading {
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 14px;
+      padding: 20px;
+    }
+
+    .loading::after {
+      content: '';
+      animation: dots 1.5s infinite;
+    }
+
+    @keyframes dots {
+      0%, 20% { content: '.'; }
+      40% { content: '..'; }
+      60%, 100% { content: '...'; }
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 32px 24px;
+      }
+      .title {
+        font-size: 26px;
+      }
+      .input-group {
+        flex-direction: column;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="card">
+      <div class="title">🎉 抽奖结果查询</div>
+      <div class="subtitle">输入工号查询是否中奖</div>
+
+      <div class="input-group">
+        <input
+          v-model.trim="employeeId"
+          @keyup.enter="search"
+          placeholder="请输入工号（如：536072）"
+          :disabled="loading"
+        />
+        <button class="btn" @click="search" :disabled="loading || !employeeId">
+          查询
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div v-if="loading" class="loading">正在查询中</div>
+
+      <!-- 查询结果 -->
+      <div v-if="searched && !loading" class="result">
+        <!-- 中奖 -->
+        <template v-if="results.length > 0">
+          <div v-if="results.length > 1" class="result-count">
+            共找到 {{ results.length }} 条中奖记录
+          </div>
+          <div class="multi-results">
+            <div v-for="(item, index) in results" :key="index" class="result-win">
+              <div class="icon">🏆</div>
+              <div class="congrats">恭喜中奖！</div>
+              <div class="prize-info">
+                <div class="prize-row">
+                  <span class="prize-label">工号</span>
+                  <span class="prize-value">{{ item.id }}</span>
+                </div>
+                <div class="prize-row">
+                  <span class="prize-label">奖项等级</span>
+                  <span class="prize-value">{{ formatLevel(item.award_lvl) }}</span>
+                </div>
+                <div class="prize-row">
+                  <span class="prize-label">奖品</span>
+                  <span class="prize-value">{{ item.name }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <!-- 未中奖 -->
+        <div v-else class="result-lose">
+          <div class="icon">😅</div>
+          <div class="msg">很遗憾，未查询到中奖信息</div>
+        </div>
+
+        <div class="retry-tip">可重新输入工号继续查询</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref } = Vue
+
+    createApp({
+      setup() {
+        const employeeId = ref('')
+        const results = ref([])
+        const searched = ref(false)
+        const loading = ref(false)
+        let lotteryData = []
+
+        // 加载中奖数据
+        fetch('./lottery_result.json')
+          .then(res => res.json())
+          .then(data => {
+            lotteryData = data
+          })
+          .catch(err => {
+            console.error('加载中奖数据失败:', err)
+          })
+
+        // 查询
+        function search() {
+          const input = employeeId.value
+          if (!input) return
+
+          loading.value = true
+          searched.value = false
+
+          // 模拟短暂延迟，提升体验
+          setTimeout(() => {
+            // 匹配逻辑：工号末尾匹配（数据中id格式为 *536072，用户可能输入完整工号或后6位）
+            results.value = lotteryData.filter(item => {
+              const dataId = item.id.replace(/\*/g, '') // 去掉*号
+              return input.endsWith(dataId) || dataId === input || item.id === input
+            })
+
+            searched.value = true
+            loading.value = false
+          }, 500)
+        }
+
+        // 格式化奖项等级
+        function formatLevel(lvl) {
+          const levelMap = {
+            '1': '一等奖',
+            '1.1': '一等奖',
+            '2': '二等奖',
+            '2.1': '二等奖',
+            '3': '三等奖',
+            '3.1': '三等奖',
+            '4': '四等奖',
+            '4.1': '四等奖',
+            '5': '五等奖',
+            '5.1': '五等奖',
+          }
+          return levelMap[String(lvl)] || ('第 ' + lvl + ' 等奖')
+        }
+
+        return {
+          employeeId,
+          results,
+          searched,
+          loading,
+          search,
+          formatLevel,
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
